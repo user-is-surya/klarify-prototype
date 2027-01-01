@@ -67,7 +67,7 @@ fun SettingsScreen(ui: Ui) {
         }
 
         Heading(Txt.BOARD())
-        Text(if (b == null) Txt.NOT_FOUND_YET() else if (ui.offline) Txt.NOT_ANSWERING(ui.address ?: "") else Txt.CONNECTED(b.wifi.ifEmpty { Txt.OWN_HOTSPOT() }, ui.address ?: ""), style = body)
+        FitText(if (b == null) Txt.NOT_FOUND_YET() else if (ui.offline) Txt.NOT_ANSWERING(ui.address ?: "") else Txt.CONNECTED(b.wifi.ifEmpty { Txt.OWN_HOTSPOT() }, ui.address ?: ""), body)
         Spacer(Modifier.height(10.dp))
         if (b != null && ui.paired) Finder(ui) else {
             SetupStep(1, b != null, Txt.LOOKING_MORE())
@@ -77,12 +77,12 @@ fun SettingsScreen(ui: Ui) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text(Txt.NEW_WIFI(), style = body)
+        FitText(Txt.NEW_WIFI(), body)
         Act(Txt.OPEN_WIFI(), Modifier.padding(top = 10.dp), strong = false) { c.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
 
         Heading(Txt.DEMO())
         val onBoard = b != null && !ui.offline
-        Text(if (onBoard) Txt.DEMO_BOARD() else Txt.DEMO_PHONE(), style = body)
+        FitText(if (onBoard) Txt.DEMO_BOARD() else Txt.DEMO_PHONE(), body)
         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Sound.entries.forEach { s ->
                 Act(s.label, Modifier.padding(top = 10.dp), strong = false, icon = s.icon) {
@@ -107,14 +107,14 @@ fun SettingsScreen(ui: Ui) {
 
         Heading(Txt.PHONE())
         val exempt = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
-        Text(if (exempt) Txt.PHONE_OK() else Txt.PHONE_BAD(), style = body)
+        FitText(if (exempt) Txt.PHONE_OK() else Txt.PHONE_BAD(), body)
         if (!exempt) Act(Txt.KEEP_RUNNING(), Modifier.padding(top = 10.dp)) {
             c.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${c.packageName}")))
         }
-        Text(Txt.WATCH(), Modifier.padding(top = 14.dp), style = body)
+        FitText(Txt.WATCH(), body, Modifier.padding(top = 14.dp))
 
         Heading(Txt.UPDATES())
-        Text(if (b == null) Txt.VERSION_UNKNOWN() else Txt.VERSION(b.version, Txt.fromBoard(b.update, Txt.B_OTHER)), style = body)
+        FitText(if (b == null) Txt.VERSION_UNKNOWN() else Txt.VERSION(b.version, Txt.fromBoard(b.update, Txt.B_OTHER)), body)
         Act(Txt.CHECK(), Modifier.padding(top = 10.dp), strong = false, enabled = b != null) { send("/api/check-update", emptyArray(), Txt.CHECKING) }
     }
 }
@@ -128,11 +128,11 @@ private fun Finder(ui: Ui) = Column {
     var busy by remember { mutableStateOf(false) }
     var typed by rememberSaveable(ui.address) { mutableStateOf(ui.address ?: "") }
     val byHand = typed.isNotEmpty() && typed != ui.address
-    Text(Txt.ADDRESS(), style = MaterialTheme.typography.bodyMedium, color = Look.soft)
+    FitText(Txt.ADDRESS(), MaterialTheme.typography.bodyMedium, color = Look.soft)
     OutlinedTextField(typed, { typed = it.filter { ch -> ch.isLetterOrDigit() || ch in ".:-" } }, Modifier.fillMaxWidth().padding(vertical = 6.dp)
         .semantics { contentDescription = Txt.ADDRESS() }, singleLine = true, textStyle = MaterialTheme.typography.titleMedium, shape = RoundedCornerShape(14.dp),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-    Act(if (busy) Txt.SEARCHING() else if (byHand) Txt.USE_ADDRESS() else Txt.SEARCH(), Modifier.padding(top = 4.dp), enabled = !busy) {
+    Act(if (busy) Txt.SEARCHING() else if (byHand) Txt.USE_ADDRESS() else Txt.SEARCH(), Modifier.padding(top = 4.dp), strong = byHand || ui.board == null, enabled = !busy) {
         focus.clearFocus()
         busy = true
         scope.launch(Dispatchers.IO) {
@@ -146,13 +146,13 @@ private fun Finder(ui: Ui) = Column {
 
 @Composable
 private fun SetupStep(n: Int, done: Boolean, text: String, action: (@Composable () -> Unit)? = null) = Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-    Box(Modifier.sizeIn(40.dp, 40.dp).background(if (done) Look.ink else Look.pane, CircleShape).border(3.dp, Look.ink, CircleShape)
+    Box(Modifier.size(42.dp).background(if (done) Look.ink else Look.pane, CircleShape).border(3.dp, Look.ink, CircleShape)
         .semantics { if (done) stateDescription = Txt.DONE() }, Alignment.Center) {
-        Text(if (done) "\u2713" else "$n", color = if (done) Look.pane else Look.ink, style = MaterialTheme.typography.labelLarge)
+        Text(if (done) "\u2713" else "$n", color = if (done) Look.pane else Look.ink, style = MaterialTheme.typography.labelLarge.atMost(22.dp))
     }
     Spacer(Modifier.width(14.dp))
     Column(Modifier.weight(1f).padding(top = 6.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        FitText(text, MaterialTheme.typography.bodyLarge)
         action?.let { Spacer(Modifier.height(10.dp)); it() }
     }
 }

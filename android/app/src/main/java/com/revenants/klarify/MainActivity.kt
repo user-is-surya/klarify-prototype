@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -27,11 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -113,16 +117,27 @@ fun Shell(ui: Ui, start: Tab = Tab.HOME, gotIt: () -> Unit) {
 
 /** The open tab is a solid block, so it does not depend on colour alone. */
 @Composable
-private fun TabBar(tab: Tab, pick: (Tab) -> Unit) = Row(
-    Modifier.fillMaxWidth().background(Look.pane).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).selectableGroup(),
+private fun TabBar(tab: Tab, pick: (Tab) -> Unit) = BoxWithConstraints(
+    Modifier.fillMaxWidth().background(Look.pane).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
 ) {
+    // One size for all four labels: the largest at which the longest still fits.
+    val measure = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelMedium
+    val room = constraints.maxWidth / 4 - with(LocalDensity.current) { 8.dp.roundToPx() }
+    val labels = Tab.entries.map { it.label() }
+    val label = style.copy(fontSize = remember(labels, style, room, LocalDensity.current) { labels.minOf { measure.fit(it, style, room, oneLine = true).value }.sp })
+    Row(Modifier.selectableGroup()) { Tabs(tab, label, pick) }
+}
+
+@Composable
+private fun RowScope.Tabs(tab: Tab, label: TextStyle, pick: (Tab) -> Unit) {
     Tab.entries.forEach { t ->
         val on = t == tab
         Column(Modifier.weight(1f).background(if (on) Look.ink else Look.pane).selectable(on, role = Role.Tab) { pick(t) }.heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 10.dp),
             Arrangement.Center, Alignment.CenterHorizontally) {
             Icon(painterResource(t.icon), null, Modifier.size(26.dp), tint = if (on) Look.pane else Look.ink)
             Spacer(Modifier.height(4.dp))
-            FitText(t.label(), MaterialTheme.typography.labelMedium.copy(color = if (on) Look.pane else Look.ink), Modifier.fillMaxWidth(), TextAlign.Center, oneLine = true)
+            Text(t.label(), color = if (on) Look.pane else Look.ink, style = label, maxLines = 1, softWrap = false)
         }
     }
 }

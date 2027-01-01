@@ -9,7 +9,7 @@ This repository is the Review 2 hardware prototype from Team REVENANTS.exe (Desi
 
 ## v2 (in progress): real microphone, Android app, remote updates
 
-Status: builds and passes its tests, and the app has been run against a simulated board. **v2 has not run on a real ESP32 or heard a real microphone yet.** The sections below this one describe v1.2 unless they say otherwise.
+Status: v2.0.0 builds and passes its tests, and its app has been run against a simulated board. The restyled app, 2.1.0, has passed its unit tests off-device but has not been built with Gradle or run on a phone yet. **v2 has not run on a real ESP32 or heard a real microphone yet.** The sections below this one describe v1.2 unless they say otherwise.
 
 | Task | Command |
 |---|---|
@@ -23,6 +23,21 @@ Status: builds and passes its tests, and the app has been run against a simulate
 `keys/ota_private.pem` signs updates and is not in git. **Back it up:** without it, flashed boards can only be updated over USB.
 
 Setup and wiring: [release/README.txt](release/README.txt). Design: [v2 design](docs/superpowers/specs/2027-01-01-klarify-v2-design.md).
+
+### The Android app (2.1.0)
+
+The home screen stays quiet. When a sound is heard, the alert fills the whole screen, whichever page is open, until **Got it** is tapped or its time is over (10 minutes for urgent, 2 for the rest).
+
+| | Listening | Urgent | Important | Info |
+|---|---|---|---|---|
+| English | <img src="docs/screenshots/app-listening.png" width="150" alt="Home screen: Listening"> | <img src="docs/screenshots/app-urgent.png" width="150" alt="Urgent alert: Smoke alarm"> | <img src="docs/screenshots/app-important.png" width="150" alt="Important alert: Baby crying"> | <img src="docs/screenshots/app-info.png" width="150" alt="Info alert: Calling bell"> |
+| Tamil | <img src="docs/screenshots/app-ta_listening.png" width="150" alt="Home screen in Tamil"> | <img src="docs/screenshots/app-ta_urgent.png" width="150" alt="Urgent alert in Tamil"> | <img src="docs/screenshots/app-ta_important.png" width="150" alt="Important alert in Tamil"> | <img src="docs/screenshots/app-ta_info.png" width="150" alt="Info alert in Tamil"> |
+
+These pictures come from the app's own screen code with sample data, drawn on a computer, not on a phone ([how, and more screens](docs/screenshots/README.md)).
+
+- **Levels do not depend on colour.** Urgent is a stop sign under a white banner, important a diamond, info a circle. Each also has its own word and vibration pattern.
+- **Everything is in English and Tamil**; choose in Settings. The Tamil is machine-written and needs a Tamil speaker to check it: [docs/tamil-review.md](docs/tamil-review.md).
+- Colours, signs and text sizes are in `Theme.kt`; all wording is in `Strings.kt` and `Model.kt`. Run the unit tests with `gradle testDebugUnitTest` in `android/`.
 
 ### Model results, on recordings kept out of training
 

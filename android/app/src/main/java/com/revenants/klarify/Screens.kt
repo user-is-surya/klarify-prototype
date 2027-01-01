@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -58,21 +59,21 @@ fun Home(ui: Ui, toSettings: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSi
         Column {
             if (line != Line.LISTENING) Icon(painterResource(if (line == Line.DEAF) R.drawable.ic_mic_off else if (line == Line.LOST) R.drawable.ic_offline else R.drawable.ic_listen),
                 null, Modifier.padding(start = edge, bottom = 12.dp).size(72.dp))
-            SignalLine(line, Modifier.fillMaxWidth().height(if (line == Line.LISTENING) 132.dp else 72.dp))
+            SignalLine(line, Modifier.fillMaxWidth().height(if (line == Line.LISTENING) 96.dp else 72.dp))
             Column(Modifier.padding(horizontal = edge, vertical = 20.dp)) {
                 FitText(title(), MaterialTheme.typography.displayLarge.let { if (line == Line.LISTENING) it else it.copy(fontSize = it.fontSize * .74f) },
                     Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; heading() })
                 Spacer(Modifier.height(8.dp))
-                Text(detail(), style = MaterialTheme.typography.bodyLarge)
+                FitText(detail(), MaterialTheme.typography.bodyLarge)
                 if (line == Line.LOOKING || line == Line.LOST) Button(toSettings, Modifier.padding(top = 22.dp).heightIn(min = 60.dp), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(Look.pane, Look.ink)) { Text(Txt.CONNECT(), style = MaterialTheme.typography.labelLarge) }
+                    colors = ButtonDefaults.buttonColors(Look.pane, Look.ink)) { FitText(Txt.CONNECT(), MaterialTheme.typography.labelLarge) }
                 if (b != null && !ui.offline && b.whistleTarget > 0)
-                    Text(Txt.WHISTLES(b.whistles, b.whistleTarget), Modifier.padding(top = 22.dp), style = MaterialTheme.typography.headlineMedium)
+                    FitText(Txt.WHISTLES(b.whistles, b.whistleTarget), MaterialTheme.typography.headlineMedium, Modifier.padding(top = 22.dp))
             }
         }
         val last = ui.alerts.firstOrNull()
-        if (b != null && !ui.offline && last != null) Column(Modifier.padding(start = edge, end = edge, bottom = 12.dp)) {
-            Text(Txt.LAST_ALERT(), style = MaterialTheme.typography.labelLarge)
+        if (b != null && !ui.offline && last != null) Column(Modifier.fillMaxWidth().background(Look.pane).padding(start = edge, end = edge, top = 14.dp, bottom = 4.dp)) {
+            Text(Txt.LAST_ALERT(), color = Look.soft, style = MaterialTheme.typography.labelMedium)
             AlertRow(last, withDay = true)
         } else Spacer(Modifier.height(40.dp))
     }
@@ -101,17 +102,17 @@ private fun AlertRow(a: Alert, withDay: Boolean = false) = Row(Modifier.fillMaxW
     Column(Modifier.weight(1f)) {
         val c = LocalContext.current
         val minute = Calendar.getInstance().run { timeInMillis = a.at; get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }
-        val day = if (withDay) Txt.day(a.at, System.currentTimeMillis()) else null
-        Text(a.sound.label, style = MaterialTheme.typography.titleMedium)
-        Text(listOfNotNull(a.level.word, Txt.ASLEEP().takeIf { a.quiet }, Txt.DEMO().takeIf { a.demo }, day, Txt.clock(minute, DateFormat.is24HourFormat(c))).joinToString(", "),
-            style = MaterialTheme.typography.bodyMedium, color = Look.soft)
+        val day = Txt.day(a.at, System.currentTimeMillis()).takeIf { withDay && it != Txt.TODAY() }
+        FitText(a.sound.label, MaterialTheme.typography.titleMedium, color = Look.ink)
+        FitText(listOfNotNull(a.level.word, Txt.ASLEEP().takeIf { a.quiet }, Txt.DEMO().takeIf { a.demo }, day, Txt.clock(minute, DateFormat.is24HourFormat(c))).joinToString(", "),
+            MaterialTheme.typography.bodyMedium, color = Look.soft)
     }
 }
 
 @Composable
 fun History(ui: Ui) = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(edge)) {
     item { ScreenTitle(Txt.HISTORY()) }
-    if (ui.alerts.isEmpty()) item { Text(Txt.NO_ALERTS(), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge) }
+    if (ui.alerts.isEmpty()) item { FitText(Txt.NO_ALERTS(), MaterialTheme.typography.bodyLarge, Modifier.padding(top = 12.dp)) }
     val now = System.currentTimeMillis()
     ui.alerts.groupBy { Txt.day(it.at, now) }.forEach { (day, alerts) ->
         item { Heading(day) }
@@ -125,7 +126,7 @@ fun History(ui: Ui) = LazyColumn(Modifier.fillMaxSize(), contentPadding = Paddin
 fun Heading(text: String) = Column(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 8.dp)) {
     Box(Modifier.fillMaxWidth().height(4.dp).background(Look.ink))
     Spacer(Modifier.height(10.dp))
-    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    FitText(text, MaterialTheme.typography.titleLarge, Modifier.semantics { heading() })
 }
 
 // ---------------------------------------------------------------- sounds
@@ -137,18 +138,24 @@ fun sender(): (String, Array<out Pair<String, String>>, Txt?) -> Unit {
     return { path, args, done -> scope.launch(Dispatchers.IO) { (Repo.command(path, *args) ?: done?.invoke())?.let(Repo::say) } }
 }
 
-/** The whole row is the switch, so it is easy to hit. */
+/** The whole row is the switch, so it is easy to hit. With a very large font the words get the full width below it. */
 @Composable
-fun SwitchRow(title: String, detail: String, on: Boolean, enabled: Boolean = true, sign: (@Composable () -> Unit)? = null, change: (Boolean) -> Unit) =
-    Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change)
-        .semantics { stateDescription = if (on) Txt.ON() else Txt.OFF() }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        sign?.let { it(); Spacer(Modifier.width(16.dp)) }
-        Column(Modifier.weight(1f).padding(end = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = Look.soft)
-        }
-        Switch(on, null, enabled = enabled)
+fun SwitchRow(title: String, detail: String, on: Boolean, enabled: Boolean = true, sign: (@Composable () -> Unit)? = null, change: (Boolean) -> Unit) {
+    val words: @Composable () -> Unit = {
+        FitText(title, MaterialTheme.typography.titleMedium)
+        FitText(detail, MaterialTheme.typography.bodyMedium, color = Look.soft)
     }
+    val big = LocalDensity.current.fontScale > 1.3f
+    Column(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change)
+        .semantics { stateDescription = if (on) Txt.ON() else Txt.OFF() }.padding(vertical = 11.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            sign?.let { it(); Spacer(Modifier.width(16.dp)) }
+            Column(Modifier.weight(1f).padding(end = 14.dp)) { if (!big) words() }
+            Switch(on, null, enabled = enabled)
+        }
+        if (big) words()
+    }
+}
 
 @Composable
 fun Sounds(ui: Ui) {
@@ -157,7 +164,7 @@ fun Sounds(ui: Ui) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(edge)) {
         ScreenTitle(Txt.SOUNDS())
         Spacer(Modifier.height(6.dp))
-        Text(if (b == null) Txt.SOUNDS_OFFLINE() else Txt.SOUNDS_MORE(), style = MaterialTheme.typography.bodyLarge)
+        FitText(if (b == null) Txt.SOUNDS_OFFLINE() else Txt.SOUNDS_MORE(), MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(12.dp))
         Sound.entries.forEach { s ->
             var wanted by remember(b?.muted) { mutableStateOf<Boolean?>(null) }
@@ -168,7 +175,7 @@ fun Sounds(ui: Ui) {
             }
         }
         Heading(Txt.COUNTER())
-        Text(Txt.COUNTER_MORE(), style = MaterialTheme.typography.bodyLarge)
+        FitText(Txt.COUNTER_MORE(), MaterialTheme.typography.bodyLarge)
         val n = b?.whistleTarget ?: 0
         Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Step("\u2212", Txt.FEWER(), n > 0) { send("/api/config", arrayOf("whistles" to "${n - 1}"), null) }

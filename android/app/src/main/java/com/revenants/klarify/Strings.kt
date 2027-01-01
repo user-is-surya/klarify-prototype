@@ -50,11 +50,11 @@ enum class Txt(val where: String, val en: String, val ta: String) {
     NO_ALERTS("History, empty", "Alerts will be listed here, newest first.", "அறிவிப்புகள் இங்கே வரும். புதியது மேலே இருக்கும்."),
     CLEAR("History", "Clear history", "வரலாற்றை அழி"),
     ASLEEP("History, after the level", "silent during sleep", "உறக்க நேரம்"),
-    AM("Times, 4 am to noon", "%1\$s am", "காலை %1\$s"),
-    NOON("Times, noon to 4 pm", "%1\$s pm", "மதியம் %1\$s"),
-    EVENING("Times, 4 pm to 8 pm", "%1\$s pm", "மாலை %1\$s"),
-    NIGHT("Times, 8 pm to midnight", "%1\$s pm", "இரவு %1\$s"),
-    LATE_NIGHT("Times, midnight to 4 am", "%1\$s am", "இரவு %1\$s"),
+    AM("Times, 4 am to noon", "%1\$s\u00A0am", "காலை\u00A0%1\$s"),
+    NOON("Times, noon to 4 pm", "%1\$s\u00A0pm", "மதியம்\u00A0%1\$s"),
+    EVENING("Times, 4 pm to 8 pm", "%1\$s\u00A0pm", "மாலை\u00A0%1\$s"),
+    NIGHT("Times, 8 pm to midnight", "%1\$s\u00A0pm", "இரவு\u00A0%1\$s"),
+    LATE_NIGHT("Times, midnight to 4 am", "%1\$s\u00A0am", "இரவு\u00A0%1\$s"),
 
     // ---- sounds ----
     SOUNDS_MORE("Sounds", "Turn off any sound you do not need.", "தேவையில்லாத சத்தத்தை அணைக்கலாம்."),

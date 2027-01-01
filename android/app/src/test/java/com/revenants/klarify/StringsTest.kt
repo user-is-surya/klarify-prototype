@@ -61,10 +61,10 @@ class StringsTest {
     }
 
     @Test fun timesReadNaturally() {
-        assertEquals(listOf("12:05 am", "9:30 am", "12:00 pm", "10:00 pm"), listOf(5, 570, 720, 1320).map { Txt.clock(it) })
+        assertEquals(listOf("12:05 am", "9:30 am", "12:00 pm", "10:00 pm"), listOf(5, 570, 720, 1320).map { Txt.clock(it).replace('\u00A0', ' ') })
         assertEquals("19:05", Txt.clock(19 * 60 + 5, h24 = true))
         tamil(true)
-        assertEquals(listOf("இரவு 12:05", "காலை 7:00", "மதியம் 1:00", "மாலை 6:00", "இரவு 10:00"), listOf(5, 420, 780, 1080, 1320).map { Txt.clock(it) })
+        assertEquals(listOf("இரவு 12:05", "காலை 7:00", "மதியம் 1:00", "மாலை 6:00", "இரவு 10:00"), listOf(5, 420, 780, 1080, 1320).map { Txt.clock(it).replace('\u00A0', ' ') })
     }
 
     @Test fun daysReadNaturally() {

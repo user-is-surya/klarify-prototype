@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -44,30 +45,39 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 
+/** The largest font size, up to the one in [style], at which no word is wider than [room] pixels. */
+fun TextMeasurer.fit(text: String, style: TextStyle, room: Int, oneLine: Boolean = false): TextUnit {
+    val parts = if (oneLine) listOf(text) else text.split(' ')
+    var s = style.fontSize.value
+    while (s > 4f && parts.any { measure(it, style.copy(fontSize = s.sp), softWrap = false).size.width + 1 > room }) s *= .96f
+    return s.sp
+}
+
 /** As large as [style] asks for, but never so large that a word would be cut in two. Grows with the phone's font size. */
 @Composable
-fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start, oneLine: Boolean = false) = BoxWithConstraints(modifier) {
+fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start, oneLine: Boolean = false, color: Color = Color.Unspecified) = BoxWithConstraints(modifier) {
     val measure = rememberTextMeasurer()
     val room = constraints.maxWidth
-    val size = remember(text, style, room, LocalDensity.current, oneLine) {
-        val parts = if (oneLine) listOf(text) else text.split(' ')
-        var s = style.fontSize.value
-        while (s > 8f && parts.any { measure.measure(it, style.copy(fontSize = s.sp), softWrap = false).size.width + 1 > room }) s *= .96f
-        s.sp
-    }
-    Text(text, Modifier.align(if (align == TextAlign.Center) Alignment.Center else Alignment.CenterStart), style = style.copy(fontSize = size),
+    val size = remember(text, style, room, LocalDensity.current, oneLine) { measure.fit(text, style, room, oneLine) }
+    Text(text, Modifier.align(if (align == TextAlign.Center) Alignment.Center else Alignment.CenterStart), color = color, style = style.copy(fontSize = size),
         textAlign = align, softWrap = !oneLine, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
 }
+
+/** Very large system fonts would push what matters off the screen, so the few giant words stop growing at [most]. */
+@Composable
+fun TextStyle.atMost(most: Dp) = with(LocalDensity.current) { if (fontSize.toPx() > most.toPx()) copy(fontSize = most.toSp()) else this@atMost }
 
 @Composable
 fun ScreenTitle(text: String) = FitText(text, MaterialTheme.typography.headlineLarge, Modifier.fillMaxWidth().semantics { heading() })
@@ -93,7 +103,7 @@ fun Act(text: String, modifier: Modifier = Modifier, strong: Boolean = true, ena
     val pad = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
     val inside: @Composable () -> Unit = {
         icon?.let { Icon(painterResource(it), null, Modifier.padding(end = 10.dp).size(24.dp)) }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        FitText(text, MaterialTheme.typography.labelLarge)
     }
     if (strong) Button(onClick, m, enabled, shape, ButtonDefaults.buttonColors(Look.ink, Look.pane), contentPadding = pad) { inside() }
     else OutlinedButton(onClick, m, enabled, shape, border = BorderStroke(2.dp, if (enabled) Look.ink else Look.ink.copy(alpha = .3f)), contentPadding = pad) { inside() }
@@ -148,7 +158,7 @@ fun SignalLine(line: Line, modifier: Modifier) {
                 var x = 0f
                 while (x <= size.width + step) {
                     val d = (x - size.width / 2) / size.width
-                    val y = mid - (mid - w) * breath * sin(d * 2 * PI.toFloat() * 6f + PI.toFloat() / 2) * exp(-(d * d) / .028f)
+                    val y = mid - (mid - w) * breath * sin(d * 2 * PI.toFloat() * 5f + PI.toFloat() / 2) * exp(-(d * d) / .05f)
                     if (x == 0f) p.moveTo(x, y) else p.lineTo(x, y)
                     x += step
                 }
