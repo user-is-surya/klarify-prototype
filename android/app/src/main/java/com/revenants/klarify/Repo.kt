@@ -68,27 +68,27 @@ object Repo {
 
     /** Sends a change to the board. Returns null on success, or a message to show. */
     fun command(path: String, vararg args: Pair<String, String>): String? {
-        val address = ui.value.address ?: return "Klarify is not connected"
+        val address = ui.value.address ?: return Txt.NO_ADDRESS()
         return try {
             val q = args.joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8") }
             val (code, body) = request(address, path + if (q.isEmpty()) "" else "?$q", "POST")
             when {
                 code == 200 -> null
-                code == 401 -> { prefs.edit { remove("token") }; ui.update { it.copy(paired = false) }; "Pair this phone with Klarify first (Settings)" }
-                else -> runCatching { org.json.JSONObject(body).getString("error") }.getOrDefault("Klarify could not do that")
+                code == 401 -> { prefs.edit { remove("token") }; ui.update { it.copy(paired = false) }; Txt.PAIR_FIRST() }
+                else -> runCatching { Txt.fromBoard(org.json.JSONObject(body).getString("error"), Txt.REFUSED) }.getOrElse { Txt.REFUSED() }
             }
-        } catch (e: java.io.IOException) { "Could not reach Klarify. Check the Wi-Fi" }
+        } catch (e: java.io.IOException) { Txt.UNREACHABLE() }
     }
 
     fun pair(): String? {
-        val address = ui.value.address ?: return "Klarify is not connected"
+        val address = ui.value.address ?: return Txt.NO_ADDRESS()
         return try {
             val (code, body) = request(address, "/api/pair", "POST")
-            if (code != 200) return "Press the BOOT button on the board, then tap Pair within 2 minutes"
+            if (code != 200) return Txt.PRESS_BOOT()
             prefs.edit { putString("token", org.json.JSONObject(body).getString("token")) }
             ui.update { it.copy(paired = true) }
             null
-        } catch (e: java.io.IOException) { "Could not reach Klarify. Check the Wi-Fi" }
+        } catch (e: java.io.IOException) { Txt.UNREACHABLE() }
     }
 
     private fun request(address: String, path: String, method: String): Pair<Int, String> {

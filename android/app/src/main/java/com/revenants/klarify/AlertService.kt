@@ -33,7 +33,7 @@ class AlertService : Service() {
         Repo.init(this)
         notes = Notifier(this)
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
-        ServiceCompat.startForeground(this, Notifier.RUNNING, notes.running("Looking for Klarify"), type)
+        ServiceCompat.startForeground(this, Notifier.RUNNING, notes.running(Txt.LOOKING()), type)
         wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "klarify:listen").apply { acquire() }
         scope.launch { loop() }
     }
@@ -54,6 +54,7 @@ class AlertService : Service() {
     private suspend fun loop() {
         var fails = 0
         var status = ""
+        var tamil = Repo.ui.value.tamil
         var address: String? = null
         var micFault = false
         while (true) {
@@ -67,7 +68,7 @@ class AlertService : Service() {
                 logic.onState(s, now).forEach { raise(it.sound, it.level, s.demo) }
                 if (s.hearing == micFault) {  // connected to the board, but is it hearing?
                     micFault = !s.hearing
-                    if (micFault) notes.offline(tr("The board is on, but its microphone is not working. Check the wiring.", "மைக் வேலை செய்யவில்லை. இணைப்பைச் சரிபார்க்கவும்.")) else notes.clearOffline()
+                    if (micFault) notes.offline(Txt.DEAF_MORE()) else notes.clearOffline()
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -76,17 +77,18 @@ class AlertService : Service() {
                 if (fails >= 3 || a == null) Discovery.find(this, 5000)?.let { if (it != a) { address = it; Repo.setAddress(it) } }
             }
             when (logic.link(System.currentTimeMillis())) {
-                AlertLogic.Link.LOST -> notes.offline(tr("Sounds at home will not reach you. Check Klarify's power and Wi-Fi.", "வீட்டுச் சத்தங்கள் உங்களுக்குத் தெரியாது. மின்சாரம், Wi-Fi சரிபார்க்கவும்."))
+                AlertLogic.Link.LOST -> notes.offline(Txt.LOST_NOTE())
                 AlertLogic.Link.BACK -> if (!micFault) notes.clearOffline()
                 null -> {}
             }
             Repo.ui.update { it.copy(offline = logic.offline) }
             val text = when {
-                Repo.ui.value.board == null -> "Looking for Klarify"
-                logic.offline -> "Not connected"
-                micFault -> "Microphone problem"
-                else -> "Listening"
+                Repo.ui.value.board == null -> Txt.LOOKING()
+                logic.offline -> Txt.RUN_LOST()
+                micFault -> Txt.RUN_MIC()
+                else -> Txt.LISTENING()
             }
+            if (Repo.ui.value.tamil != tamil) { tamil = !tamil; notes.channels() }  // Android shows their names in its own settings
             if (text != status) { status = text; notes.updateRunning(text) }
             Repo.ui.value.alerts.firstOrNull { it.level == Level.URGENT }?.let {
                 if (Repeat.due(it, lastShown, now)) { lastShown = now; notes.alert(it) }

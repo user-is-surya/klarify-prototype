@@ -1,4 +1,7 @@
 <resources>
-    <style name="Klarify" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Klarify" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/glass</item>
+    </style>
     <color name="ink">#14213D</color>
+    <color name="glass">#DCE8E6</color>
 </resources>

@@ -3,7 +3,7 @@ package com.revenants.klarify
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class Level(private val en: String, private val ta: String) {
+enum class Level(val en: String, val ta: String) {
     INFO("For your information", "தகவல்"), IMPORTANT("Important", "முக்கியம்"), URGENT("Urgent", "அவசரம்");
 
     val word get() = tr(en, ta)
@@ -13,10 +13,7 @@ enum class Level(private val en: String, private val ta: String) {
     }
 }
 
-/** English or Tamil, chosen in Settings. */
-fun tr(en: String, ta: String) = if (Repo.ui.value.tamil) ta else en
-
-enum class Sound(val key: String, private val en: String, private val ta: String, private val doEn: String, private val doTa: String,
+enum class Sound(val key: String, val en: String, val ta: String, val doEn: String, val doTa: String,
                  val icon: Int, val usual: Level, val trial: Boolean = false) {
     WHISTLE("cooker_whistle", "Cooker whistle", "குக்கர் விசில்", "Check the stove", "அடுப்பைப் பாருங்கள்", R.drawable.ic_cooker_whistle, Level.URGENT),
     SMOKE("smoke_alarm", "Smoke alarm", "புகை அலாரம்", "Check for fire and get out if you see smoke", "தீ உள்ளதா என்று பாருங்கள். புகை தெரிந்தால் வெளியேறுங்கள்", R.drawable.ic_smoke_alarm, Level.URGENT),

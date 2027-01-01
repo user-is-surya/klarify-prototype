@@ -9,8 +9,8 @@ android {
         applicationId = "com.revenants.klarify"
         minSdk = 26
         targetSdk = 36  // 37 would put local-network access behind a new runtime permission
-        versionCode = 200
-        versionName = "2.0.0"
+        versionCode = 210
+        versionName = "2.1.0"
     }
     buildFeatures { compose = true }
     compileOptions {
