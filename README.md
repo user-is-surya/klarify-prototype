@@ -9,7 +9,7 @@ This repository is the Review 2 hardware prototype from Team REVENANTS.exe (Desi
 
 ## v2 (in progress): real microphone, Android app, remote updates
 
-Status: v2.0.0 builds and passes its tests, and its app has been run against a simulated board. The restyled app, 2.1.0, has passed its unit tests off-device but has not been built with Gradle or run on a phone yet. **v2 has not run on a real ESP32 or heard a real microphone yet.** The sections below this one describe v1.2 unless they say otherwise.
+Status: v2.0.0 builds and passes its tests, and its app has been run against a simulated board. The restyled app, 2.1.0, builds, passes its tests and has been run on an Android emulator against the same simulated board. **v2 has not run on a real ESP32 or heard a real microphone yet.** The sections below this one describe v1.2 unless they say otherwise.
 
 | Task | Command |
 |---|---|
@@ -33,7 +33,7 @@ The home screen stays quiet. When a sound is heard, the alert fills the whole sc
 | English | <img src="docs/screenshots/app-listening.png" width="150" alt="Home screen: Listening"> | <img src="docs/screenshots/app-urgent.png" width="150" alt="Urgent alert: Smoke alarm"> | <img src="docs/screenshots/app-important.png" width="150" alt="Important alert: Baby crying"> | <img src="docs/screenshots/app-info.png" width="150" alt="Info alert: Calling bell"> |
 | Tamil | <img src="docs/screenshots/app-ta_listening.png" width="150" alt="Home screen in Tamil"> | <img src="docs/screenshots/app-ta_urgent.png" width="150" alt="Urgent alert in Tamil"> | <img src="docs/screenshots/app-ta_important.png" width="150" alt="Important alert in Tamil"> | <img src="docs/screenshots/app-ta_info.png" width="150" alt="Info alert in Tamil"> |
 
-These pictures come from the app's own screen code with sample data, drawn on a computer, not on a phone ([how, and more screens](docs/screenshots/README.md)).
+These are screenshots of the app on an Android emulator, connected to a simulated board ([more screens](docs/screenshots/README.md)).
 
 - **Levels do not depend on colour.** Urgent is a stop sign under a white banner, important a diamond, info a circle. Each also has its own word and vibration pattern.
 - **Everything is in English and Tamil**; choose in Settings. The Tamil is machine-written and needs a Tamil speaker to check it: [docs/tamil-review.md](docs/tamil-review.md).
