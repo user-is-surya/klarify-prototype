@@ -128,9 +128,10 @@ private fun Finder(ui: Ui) = Column {
     var busy by remember { mutableStateOf(false) }
     var typed by rememberSaveable(ui.address) { mutableStateOf(ui.address ?: "") }
     val byHand = typed.isNotEmpty() && typed != ui.address
-    FitText(Txt.ADDRESS(), MaterialTheme.typography.bodyMedium, color = Look.soft)
+    val label = Txt.ADDRESS()  // read here so the spoken label follows a language change
+    FitText(label, MaterialTheme.typography.bodyMedium, color = Look.soft)
     OutlinedTextField(typed, { typed = it.filter { ch -> ch.isLetterOrDigit() || ch in ".:-" } }, Modifier.fillMaxWidth().padding(vertical = 6.dp)
-        .semantics { contentDescription = Txt.ADDRESS() }, singleLine = true, textStyle = MaterialTheme.typography.titleMedium, shape = RoundedCornerShape(14.dp),
+        .semantics { contentDescription = label }, singleLine = true, textStyle = MaterialTheme.typography.titleMedium, shape = RoundedCornerShape(14.dp),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
     Act(if (busy) Txt.SEARCHING() else if (byHand) Txt.USE_ADDRESS() else Txt.SEARCH(), Modifier.padding(top = 4.dp), strong = byHand || ui.board == null, enabled = !busy) {
         focus.clearFocus()
@@ -146,8 +147,9 @@ private fun Finder(ui: Ui) = Column {
 
 @Composable
 private fun SetupStep(n: Int, done: Boolean, text: String, action: (@Composable () -> Unit)? = null) = Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    val finished = Txt.DONE()
     Box(Modifier.size(42.dp).background(if (done) Look.ink else Look.pane, CircleShape).border(3.dp, Look.ink, CircleShape)
-        .semantics { if (done) stateDescription = Txt.DONE() }, Alignment.Center) {
+        .semantics { if (done) stateDescription = finished }, Alignment.Center) {
         Text(if (done) "\u2713" else "$n", color = if (done) Look.pane else Look.ink, style = MaterialTheme.typography.labelLarge.atMost(22.dp))
     }
     Spacer(Modifier.width(14.dp))

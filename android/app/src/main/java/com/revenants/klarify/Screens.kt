@@ -146,8 +146,9 @@ fun SwitchRow(title: String, detail: String, on: Boolean, enabled: Boolean = tru
         FitText(detail, MaterialTheme.typography.bodyMedium, color = Look.soft)
     }
     val big = LocalDensity.current.fontScale > 1.3f
+    val state = if (on) Txt.ON() else Txt.OFF()
     Column(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change)
-        .semantics { stateDescription = if (on) Txt.ON() else Txt.OFF() }.padding(vertical = 11.dp)) {
+        .semantics { stateDescription = state }.padding(vertical = 11.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             sign?.let { it(); Spacer(Modifier.width(16.dp)) }
             Column(Modifier.weight(1f).padding(end = 14.dp)) { if (!big) words() }
