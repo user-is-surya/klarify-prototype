@@ -8,7 +8,8 @@ import numpy as np
 
 SAMPLE_RATE = 8000
 
-SOUNDS = ["background", "cooker_whistle", "doorbell", "baby_cry", "smoke_alarm", "microwave_beep"]
+SOUNDS = ["background", "cooker_whistle", "doorbell", "baby_cry", "smoke_alarm", "microwave_beep",
+          "door_knock", "water_running", "rain"]
 
 LEVELS = {
     "background": "none",
@@ -17,6 +18,9 @@ LEVELS = {
     "baby_cry": "important",
     "doorbell": "info",
     "microwave_beep": "info",
+    "door_knock": "info",
+    "water_running": "important",
+    "rain": "info",
 }
 
 _PEAK_LIMIT = 0.9  # fraction of full scale
@@ -58,6 +62,23 @@ def _beeps(n, f0, on, off, count, pause, rng):
     return env * _tone(np.full(n, f0)), env
 
 
+def _band(n, rng, lo, hi):
+    """Unit-RMS noise between lo and hi Hz with soft edges."""
+    f = np.fft.rfftfreq(n, 1 / SAMPLE_RATE)
+    gain = 1 / (1 + (lo / np.maximum(f, 1)) ** 4) / (1 + (f / hi) ** 8)
+    x = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * gain, n)
+    return x / (np.sqrt(np.mean(x**2)) + 1e-12)
+
+
+def _weight_valve(n, rng):
+    """Indian cooker with a weight: a rush of steam, loud at once, spluttering, with little or no clear note."""
+    env = _pattern_env(n, [(rng.uniform(1.5, 4.0), 1.0), (rng.uniform(0.8, 2.5), 0.0)], rng)
+    t = np.arange(n) / SAMPLE_RATE
+    splutter = 1 + rng.uniform(0.1, 0.5) * np.sin(2 * np.pi * rng.uniform(9, 24) * t + np.cumsum(rng.standard_normal(n)) * 0.01)
+    f = rng.uniform(1500, 3400) * (1 + 0.02 * np.sin(2 * np.pi * rng.uniform(3, 9) * t))
+    return env * splutter * (_band(n, rng, rng.uniform(1100, 2200), 3900) + rng.uniform(0.0, 1.6) * _tone(f)), env
+
+
 def _cooker_whistle(n, rng):
     f0 = rng.uniform(2650, 3350)
     t = np.arange(n) / SAMPLE_RATE
@@ -75,6 +96,66 @@ def _smoke_alarm(n, rng):
 def _microwave(n, rng):
     on = rng.uniform(0.22, 0.28)
     return _beeps(n, rng.uniform(2000, 2400), on, on, 3, 1.5, rng)
+
+
+def _any_knock(n, rng):
+    """Wooden doors, hollow doors and metal gates."""
+    return _knock(n, rng, rng.uniform(110, 420), rng.random() < 0.35, int(rng.integers(2, 6)))
+
+
+def _knock(n, rng, f0=None, metal=False, hits=4):
+    sig, env = np.zeros(n), np.zeros(n)
+    f0 = f0 or rng.uniform(170, 230)
+    t0 = -rng.uniform(0, 1.5)
+    while t0 < n / SAMPLE_RATE:
+        gap = rng.uniform(0.16, 0.32)
+        for k in range(hits):
+            s = int((t0 + k * gap) * SAMPLE_RATE)
+            a, b = max(s, 0), min(s + int(0.25 * SAMPLE_RATE), n)
+            if a >= b:
+                continue
+            tt = (np.arange(a, b) - s) / SAMPLE_RATE
+            d = np.exp(-tt / (0.06 if metal else 0.022))
+            hit = sum(g * np.sin(2 * np.pi * f0 * r * tt) for r, g in ((1, 1), (2.3, 0.6), (4.1, 0.5 if metal else 0.15)))
+            sig[a:b] += rng.uniform(0.7, 1) * d * (hit + 0.5 * rng.standard_normal(b - a) * np.exp(-tt / 0.004))
+            env[a:b] = np.maximum(env[a:b], np.exp(-tt / 0.12))
+        t0 += 6 * gap + rng.uniform(0.4, 1.2)
+    return sig, env
+
+
+def _water(n, rng):
+    """A tap or an overflowing tank: steady splash with bubbling."""
+    x = _band(n, rng, rng.uniform(250, 900), rng.uniform(2200, 3900))
+    bubbles = np.abs(_band(n, rng, 6, rng.uniform(20, 60)))
+    return x * (0.6 + 0.4 * bubbles / bubbles.max() * 3), np.ones(n)
+
+
+def _rain(n, rng):
+    x = _band(n, rng, rng.uniform(300, 1200), 3900) * 0.5
+    drops = rng.random(n) < rng.uniform(40, 250) / SAMPLE_RATE
+    x += np.convolve(drops * rng.exponential(2.0, n), np.exp(-np.arange(40) / 8) * np.cos(np.arange(40) * rng.uniform(0.8, 2.4)), "same")
+    if rng.random() < 0.4:
+        x += rng.uniform(0.5, 1.5) * _band(n, rng, 20, 110)  # distant thunder
+    return x, np.ones(n)
+
+
+def _calling_bell(n, rng):
+    """Calling bells common in Chennai flats: bird chirp, electric buzzer, short electronic tune."""
+    kind, t = rng.integers(3), np.arange(n) / SAMPLE_RATE
+    if kind == 0:
+        env = _pattern_env(n, [(rng.uniform(0.05, 0.11), 1.0), (rng.uniform(0.03, 0.08), 0.0)], rng)
+        env = env * (_pattern_env(n, [(rng.uniform(0.6, 1.4), 1.0), (rng.uniform(0.2, 0.7), 0.0)], rng) > 0.5)
+        sweep = rng.uniform(300, 900) * np.sin(2 * np.pi * rng.uniform(8, 16) * t)
+        return env * _tone(rng.uniform(1900, 3000) + sweep), env
+    if kind == 1:
+        env = _pattern_env(n, [(rng.uniform(0.6, 2.0), 1.0), (rng.uniform(0.5, 1.2), 0.0)], rng)
+        phase = np.cumsum(np.full(n, rng.uniform(95, 480))) / SAMPLE_RATE
+        return env * (np.sign(np.sin(2 * np.pi * phase)) + 0.3 * _band(n, rng, 800, 3500)), env
+    notes = rng.choice([523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319], int(rng.integers(5, 10)))
+    step = rng.uniform(0.12, 0.3)
+    f = notes[(t / step).astype(int) % len(notes)] * float(rng.choice([1, 2]))
+    d = np.exp(-(t % step) / (step * 1.2))
+    return d * (_tone(f) + 0.3 * _tone(2 * f)), np.maximum(d, 0.2)
 
 
 def _doorbell(n, rng):
@@ -136,10 +217,18 @@ _GENERATORS = {
     "microwave_beep": _microwave,
     "doorbell": _doorbell,
     "baby_cry": _baby_cry,
+    "door_knock": _knock,
+    "water_running": _water,
+    "rain": _rain,
 }
 
 
-def render(sound: str, duration_s: float, snr_db: float, rng: np.random.Generator, return_mask: bool = False):
+# Indian versions, used half of the time when training (variety=True). Demos keep the plain, predictable ones.
+_VARIANTS = {"cooker_whistle": _weight_valve, "doorbell": _calling_bell, "door_knock": _any_knock}
+
+
+def render(sound: str, duration_s: float, snr_db: float, rng: np.random.Generator, return_mask: bool = False,
+           variety: bool = False):
     """Render `duration_s` seconds of `sound` plus ambient noise at `snr_db`. Returns int16 mono.
     With return_mask=True returns (audio, mask) where mask marks samples where the sound is audible."""
     if sound not in SOUNDS:
@@ -149,7 +238,8 @@ def render(sound: str, duration_s: float, snr_db: float, rng: np.random.Generato
     if sound == "background":
         x = _background(n, rng)
     else:
-        sig, env = _GENERATORS[sound](n, rng)
+        gen = _VARIANTS[sound] if variety and sound in _VARIANTS and rng.random() < 0.5 else _GENERATORS[sound]
+        sig, env = gen(n, rng)
         sig = sig / (np.max(np.abs(sig)) + 1e-12) * rng.uniform(0.25, 0.6)
         on = env > 0.5
         sig_rms = np.sqrt(np.mean(sig[on] ** 2)) if on.any() else np.sqrt(np.mean(sig**2)) + 1e-9

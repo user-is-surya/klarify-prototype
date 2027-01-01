@@ -40,12 +40,23 @@ class StateStore {
     if (cls > 0 && cls < kNumClasses) muted_[cls] = m;
   }
 
+  // "synthetic" (laptop over USB), "mic" or "clip" (stored demo sound).
+  void set_input(const char* name) { input_ = name; }
+  // Extra JSON members ("\"a\":1,\"b\":2") appended to the state; the string must outlive to_json().
+  void set_extra(const char* json_members) { extra_ = json_members; }
+
+  // "Got it": stops escalation of everything up to the newest alert.
+  void ack() { acked_seq_ = seq_; }
+  uint32_t seq() const { return seq_; }
+  uint32_t acked_seq() const { return acked_seq_; }
+  const AlertEvent& last_alert() const { return cur_; }
+
   // Returns bytes written (excluding NUL), or 0 if the buffer was too small.
   size_t to_json(char* buf, size_t cap, uint32_t now_ms) const {
     Out o{buf, cap, 0, true};
     bool connected = has_pcm_ && (now_ms - last_pcm_ms_) < kConnectedMs;
-    o.add("{\"input\":\"synthetic\",\"connected\":%s,\"uptime_ms\":%lu,\"seq\":%lu,\"current\":",
-          connected ? "true" : "false", (unsigned long)now_ms, (unsigned long)seq_);
+    o.add("{\"input\":\"%s\",\"connected\":%s,\"uptime_ms\":%lu,\"seq\":%lu,\"current\":",
+          input_, connected ? "true" : "false", (unsigned long)now_ms, (unsigned long)seq_);
     if (has_cur_ && (now_ms - cur_.ms) < kCurrentMs) {
       o.add("{\"sound\":\"%s\",\"label\":\"%s\",\"level\":\"%s\",\"age_ms\":%lu}", kClassNames[cur_.cls],
             kClassLabels[cur_.cls], level_name(cur_.level), (unsigned long)(now_ms - cur_.ms));
@@ -65,7 +76,7 @@ class StateStore {
       o.add("%s\"%s\"", first ? "" : ",", kClassNames[c]);
       first = false;
     }
-    o.add("]}");
+    o.add("]%s%s}", extra_[0] ? "," : "", extra_);
     return o.ok ? o.n : 0;
   }
 
@@ -96,4 +107,7 @@ class StateStore {
   bool has_pcm_ = false, has_cur_ = false;
   AlertEvent cur_ = {0, LEVEL_NONE, 0};
   bool muted_[kNumClasses] = {false};
+  const char* input_ = "synthetic";
+  const char* extra_ = "";
+  uint32_t acked_seq_ = 0;
 };

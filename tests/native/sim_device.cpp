@@ -19,6 +19,7 @@ int main() {
 #endif
   AlertEngine engine;
   Pipeline pipeline(engine);
+  engine.set_fast(true);  // as in the firmware when audio comes over USB
   FrameParser parser;
   Frame fr;
   uint64_t total = 0;

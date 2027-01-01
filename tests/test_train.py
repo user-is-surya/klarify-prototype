@@ -16,7 +16,7 @@ def test_header_written_and_contains_model_predict(tmp_path):
     train(out, seed=0, n_per_class=100)
     text = out.read_text()
     assert "model_predict" in text
-    assert "static inline int model_predict(const float* f)" in text
+    assert "static inline int model_predict(const float* f, float* confidence)" in text
 
 
 def test_training_is_deterministic_for_seed(tmp_path):

@@ -19,5 +19,5 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo DONE. Next:  klarify-feeder.exe --selftest
+echo DONE. Next: follow step 2 in README.txt to connect Klarify to Wi-Fi.
 pause

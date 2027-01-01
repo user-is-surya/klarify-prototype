@@ -26,6 +26,7 @@ OTA_KEY = "klarify"
 LABELS = {
     "cooker_whistle": "Cooker whistle", "doorbell": "Doorbell", "baby_cry": "Baby crying",
     "smoke_alarm": "Smoke alarm", "microwave_beep": "Microwave beep",
+    "door_knock": "Door knock", "water_running": "Water running", "rain": "Rain",
 }
 SCRIPT = ["cooker_whistle", "doorbell", "baby_cry", "smoke_alarm", "microwave_beep"]
 

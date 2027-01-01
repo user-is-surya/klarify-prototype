@@ -1,4 +1,4 @@
-"""Trains the tiny decision tree on synthetic data and exports it as firmware/include/model.h."""
+"""Small decision tree on generated sounds only. Used by the fast native tests; the board's model comes from train_real.py."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -43,7 +43,9 @@ def _write_header(tree: DecisionTreeClassifier, out: Path) -> None:
         "// Decision tree trained on SYNTHETIC sounds only.\n"
         f"// classes: {', '.join(f'{i}={n}' for i, n in enumerate(SOUNDS))}\n"
         "#pragma once\n\n"
-        "static inline int model_predict(const float* f) {\n"
+        "static const float kMinConfidence[] = {0, 0, 0, 0, 0, 0};\n\n"
+        "static inline int model_predict(const float* f, float* confidence) {\n"
+        "  *confidence = 1.0f;\n"
         f"{_emit(tree)}"
         "}\n"
     )
@@ -76,7 +78,7 @@ def train(out_header: Path, seed: int = 0, n_per_class: int = 1500) -> TrainResu
 
 
 if __name__ == "__main__":
-    r = train(Path("firmware/include/model.h"))
+    r = train(Path("build/synthetic-tree/model.h"))
     print("Held-out accuracy on SYNTHETIC data (SNR 10-30 dB): %.3f" % r.metrics["accuracy"])
     for k, v in r.metrics["accuracy_by_snr"].items():
         print(f"  accuracy at {k:9s} (SYNTHETIC data): {v:.3f}")

@@ -1,6 +1,6 @@
 import numpy as np
 
-from features import FEATURE_NAMES, extract
+from features import N_FEATURES, FEATURE_NAMES, extract
 
 FS = 8000
 N = 8000
@@ -16,18 +16,18 @@ def test_feature_names_order():
     assert FEATURE_NAMES == [
         "dom_freq", "centroid", "flatness", "bandwidth", "duty",
         "pulses", "freq_std", "peak_ratio", "rms_cv", "harm2",
-    ]
+    ] + [f"band{i}" for i in range(16)] + [f"swing{i}" for i in range(8)] + [f"rough{i}" for i in range(8)]
 
 
 def test_output_dtype_and_len():
     f = extract(tone(1000))
-    assert f.dtype == np.float32 and f.shape == (10,)
+    assert f.dtype == np.float32 and f.shape == (N_FEATURES,)
 
 
 def test_silence_gives_zeros_and_flatness_one_no_nan():
     f = extract(np.zeros(N, dtype=np.int16))
     assert np.all(np.isfinite(f))
-    expected = np.zeros(10, dtype=np.float32)
+    expected = np.zeros(N_FEATURES, dtype=np.float32)
     expected[IDX["flatness"]] = 1.0
     assert np.array_equal(f, expected)
 

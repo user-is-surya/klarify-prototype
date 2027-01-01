@@ -1,0 +1,4 @@
+<resources>
+    <style name="Klarify" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="ink">#14213D</color>
+</resources>

@@ -3,7 +3,8 @@ import pytest
 
 from sounds import LEVELS, SAMPLE_RATE, SOUNDS, render
 
-EXPECTED = ["background", "cooker_whistle", "doorbell", "baby_cry", "smoke_alarm", "microwave_beep"]
+EXPECTED = ["background", "cooker_whistle", "doorbell", "baby_cry", "smoke_alarm", "microwave_beep",
+            "door_knock", "water_running", "rain"]
 
 
 def rng(seed=0):
@@ -20,6 +21,7 @@ def test_sound_list_and_levels():
         "baby_cry": "important",
         "doorbell": "info",
         "microwave_beep": "info",
+        "door_knock": "info", "water_running": "important", "rain": "info",
     }
 
 

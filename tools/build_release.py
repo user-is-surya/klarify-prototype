@@ -8,12 +8,15 @@ import sys
 import zipfile
 from pathlib import Path
 
+import ota_sign
+
 ROOT = Path(__file__).resolve().parents[1]
 PY = Path(sys.executable)
 SCRIPTS = PY.parent
 DIST = ROOT / "dist"
 OUT = DIST / "klarify-demo"
 WORK = ROOT / "build" / "pyinstaller"
+APK = ROOT / "android" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
 PIO_BUILD = ROOT / "firmware" / ".pio" / "build" / "esp32dev"
 
 
@@ -47,7 +50,11 @@ def main() -> None:
        "0x1000", PIO_BUILD / "bootloader.bin", "0x8000", PIO_BUILD / "partitions.bin",
        "0xe000", find_boot_app0(), "0x10000", PIO_BUILD / "firmware.bin")
 
-    shutil.copy2(PIO_BUILD / "firmware.bin", OUT / "klarify-ota.bin")  # app image for over-the-air updates
+    # Signed app image for over-the-air updates, and the version file that boards look for in GitHub Releases.
+    version = ota_sign.firmware_version()
+    (OUT / "klarify-ota.bin").write_bytes(ota_sign.sign((PIO_BUILD / "firmware.bin").read_bytes(), version))
+    (OUT / "version.txt").write_text(version + "\n", newline="\n")
+    shutil.copy2(APK, OUT / "Klarify.apk")  # build it first: gradle assembleDebug in android/
 
     feeder = pyinstaller("klarify-feeder", ROOT / "tools" / "feed.py", "--exclude-module", "sklearn",
                          "--hidden-import", "serial.tools.list_ports_windows")

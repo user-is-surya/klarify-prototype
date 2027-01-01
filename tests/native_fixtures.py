@@ -30,7 +30,7 @@ def write_protocol_stream(path: Path) -> None:
 
 
 def write_feature_fixtures(out_dir: Path, n: int = 60, seed: int = 1) -> int:
-    """Writes into out_dir: model.h (small tree), clips.bin (int16 x 8000 each), features.bin (float32 x 10),
+    """Writes into out_dir: model.h (small tree), clips.bin (int16 x 8000 each), features.bin (float32 x N_FEATURES),
     pred.bin (int32). The LAST TWO clips are a silent clip and a full-scale square wave. Returns clip count."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

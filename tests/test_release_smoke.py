@@ -5,6 +5,9 @@ import zipfile
 
 import pytest
 
+import ota_sign
+import sim_board
+
 from native_build import ROOT
 
 DIST = ROOT / "dist"
@@ -58,7 +61,9 @@ def test_ota_image_and_partition_table_are_ota_ready(kit):
     import struct
 
     full = (kit / "firmware.bin").read_bytes()
-    ota = (kit / "klarify-ota.bin").read_bytes()
+    signed = (kit / "klarify-ota.bin").read_bytes()
+    assert ota_sign.verify(signed, sim_board.board_public_key()) == (kit / "version.txt").read_text().strip()
+    ota = signed[: -ota_sign.TRAILER]
     assert ota[0] == 0xE9, "OTA image must be an app image (starts with 0xE9), not the full USB image"
     assert full[0] != 0xE9 and full[0x10000:0x10000 + len(ota)] == ota, "USB image must contain the same app at 0x10000"
     ents = []

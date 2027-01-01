@@ -32,13 +32,14 @@ inline void extract_features(const int16_t* window, float* out) {
   bool active[kNumFrames];
   float peaks[kNumFrames];
   int n_active = 0, pulses = 0;
+  float sum_band[kNumBands] = {0};
   float sum_cent = 0, sum_flat = 0, sum_bw = 0, sum_pr = 0, sum_h = 0;
 
   for (int i = 0; i < kNumFrames; i++) active[i] = rms[i] >= 0.5f * max_rms;
 
+  static float lev[kNumFrames][kNumMod];  // log level of each band pair in every frame
   for (int i = 0; i < kNumFrames; i++) {
-    if (!active[i]) continue;
-    if (i == 0 || !active[i - 1]) pulses++;
+    if (active[i] && (i == 0 || !active[i - 1])) pulses++;
     const int16_t* s = window + i * kFrameStep;
     for (int n = 0; n < kFrame; n++) {
       re[n] = ((float)s[n] / 32768.0f) * t.hann[n];
@@ -56,6 +57,14 @@ inline void extract_features(const int16_t* window, float* out) {
       msum += m;
       if (m > best) { best = m; p = k; }
     }
+    float band[kNumBands];
+    for (int b = 0; b < kNumBands; b++) {
+      band[b] = 0.0f;
+      for (int k = kBandEdges[b]; k < kBandEdges[b + 1]; k++) band[b] += mag[k];
+    }
+    for (int b = 0; b < kNumMod; b++) lev[i][b] = log10f(band[2 * b] + band[2 * b + 1] + 1e-2f);
+    if (!active[i]) continue;
+    for (int b = 0; b < kNumBands; b++) sum_band[b] += band[b] / tot;
     float c = wsum / tot;
     float var = 0.0f;
     for (int k = 1; k <= kNumBins; k++) var += ((float)k - c) * ((float)k - c) * mag[k];
@@ -105,4 +114,16 @@ inline void extract_features(const int16_t* window, float* out) {
   out[7] = sum_pr / na;
   out[8] = sqrtf(var_rms / (float)kNumFrames) / (mean_rms + 1e-9f);
   out[9] = sum_h / na;
+  for (int b = 0; b < kNumBands; b++) out[10 + b] = log10f(sum_band[b] / na + 1e-4f);
+  for (int b = 0; b < kNumMod; b++) {
+    float mean = 0.0f, var = 0.0f, step = 0.0f;
+    for (int i = 0; i < kNumFrames; i++) mean += lev[i][b];
+    mean /= (float)kNumFrames;
+    for (int i = 0; i < kNumFrames; i++) {
+      var += (lev[i][b] - mean) * (lev[i][b] - mean);
+      if (i) step += fabsf(lev[i][b] - lev[i - 1][b]);
+    }
+    out[10 + kNumBands + b] = sqrtf(var / (float)kNumFrames);        // overall swing
+    out[10 + kNumBands + kNumMod + b] = step / (float)(kNumFrames - 1);  // roughness from frame to frame
+  }
 }

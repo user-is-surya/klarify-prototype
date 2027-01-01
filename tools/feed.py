@@ -4,7 +4,7 @@
   python tools/feed.py --selftest           ping the board, print OK if it answers
   python tools/feed.py --script "doorbell:8,background:4"   scripted run (no keyboard)
   python tools/feed.py --sim sim_device.exe ...             talk to the PC simulator instead of a board
-Keys: 0 background, 1 cooker whistle, 2 doorbell, 3 baby cry, 4 smoke alarm, 5 microwave beep,
+Keys: 0 background, 1 cooker whistle, 2 doorbell, 3 baby cry, 4 smoke alarm, 5 microwave beep, 6 door knock, 7 water, 8 rain,
       + / - noise level, a auto playlist, q quit.
 """
 from __future__ import annotations
@@ -27,7 +27,8 @@ NOISE_SNR_DB = [30, 20, 15, 10, 6, 3]
 DEFAULT_NOISE_LEVEL = 2
 HOLD_S = 10.0  # a key-triggered sound plays this long, then back to background
 CHUNK_S = 10.0
-KEYS = {"0": "background", "1": "cooker_whistle", "2": "doorbell", "3": "baby_cry", "4": "smoke_alarm", "5": "microwave_beep"}
+KEYS = {"0": "background", "1": "cooker_whistle", "2": "doorbell", "3": "baby_cry", "4": "smoke_alarm", "5": "microwave_beep",
+        "6": "door_knock", "7": "water_running", "8": "rain"}
 AUTO_PLAYLIST = [(s, 8.0) if s != "background" else (s, 4.0) for s in ["background", "cooker_whistle", "background", "doorbell", "background",
                  "baby_cry", "background", "smoke_alarm", "background", "microwave_beep"]]
 

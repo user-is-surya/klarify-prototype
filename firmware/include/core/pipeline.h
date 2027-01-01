@@ -10,6 +10,7 @@
 
 struct WindowResult {
   int cls;
+  float confidence;
   float features[kNumFeatures];
   Outcome outcome;
   AlertEvent ev;
@@ -37,7 +38,7 @@ class Pipeline {
         since_ = 0;
         for (int k = 0; k < kWindow; k++) scratch_[k] = ring_[(pos_ + k) % kWindow];
         extract_features(scratch_, r.features);
-        r.cls = classify(r.features);
+        r.cls = loud_enough() ? classify(r.features, &r.confidence) : 0;
         r.outcome = engine_.update(r.cls, now_ms, r.ev);
         done = true;
       }
@@ -45,7 +46,9 @@ class Pipeline {
     return done;
   }
 
- private:
+  // Windows whose loudest 32 ms is below this RMS (int16 units) count as background. 0 = off.
+  void set_gate(float rms) { gate_ = rms; }
+
   void reset() {
     pos_ = 0;
     filled_ = 0;
@@ -53,6 +56,18 @@ class Pipeline {
     engine_.reset();
   }
 
+ private:
+  bool loud_enough() const {
+    if (gate_ <= 0) return true;
+    for (int i = 0; i + 256 <= kWindow; i += 256) {
+      float acc = 0;
+      for (int k = 0; k < 256; k++) acc += (float)scratch_[i + k] * scratch_[i + k];
+      if (acc >= gate_ * gate_ * 256) return true;
+    }
+    return false;
+  }
+
+  float gate_ = 0;
   AlertEngine& engine_;
   int16_t ring_[kWindow] = {0};
   int16_t scratch_[kWindow] = {0};
