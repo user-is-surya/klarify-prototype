@@ -8,3 +8,4 @@ scikit-learn==1.9.1
 cryptography==50.0.2
 scipy==1.18.1
 soundfile==0.14.0
+qrcode==8.2

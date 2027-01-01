@@ -1,5 +1,8 @@
-KLARIFY v2 - QUICK START
-========================
+KLARIFY v2 - MANUAL SETUP
+=========================
+EASIER: download Klarify-Setup.exe instead, double-click it and choose 1. It does steps 1 and 2 for you.
+Use this folder only if that program does not work on your laptop.
+
 You need: a Windows laptop, the ESP32, a USB DATA cable, 2.4 GHz Wi-Fi, an Android phone.
 The microphone can be added later. Everything except real listening works without it.
 

@@ -23,6 +23,7 @@
 #include "core/protocol.h"
 #include "core/state.h"
 #include "core/whistle.h"
+#include "core/wifi_frame.h"
 #include "ota_update.h"
 #include "portal.h"
 #include "setup_page.h"
@@ -40,6 +41,7 @@ static constexpr uint32_t kPairWindowMs = 120000, kUpdateEveryMs = 15 * 60000, k
 static constexpr uint32_t kHealthyByMs = 180000;
 static constexpr float kMicGate = 120.0f;  // int16 RMS after gain; quieter than this is never an alert
 static constexpr int kMaxNets = 3;
+static constexpr uint32_t kUsbPairWindowMs = 15 * 60000;
 static constexpr uint16_t kUdpPort = 4210, kRecordPort = 82;
 
 enum Source { SRC_MIC = 0, SRC_CLIP = 1, SRC_USB = 2 };
@@ -75,13 +77,13 @@ static Preferences prefs;
 static String token, family_topic, dev_id;
 static bool family_on = false;
 static uint32_t pair_until = kPairWindowMs;
+static uint32_t reboot_at = 0;
 static WebServer server(80);
 static WiFiServer rec_server(kRecordPort);
 static WiFiUDP udp;
 static StreamBufferHandle_t rec_buf;
 static volatile bool recording = false;
 static OtaWriter ota;
-static uint32_t reboot_at = 0;
 
 // ---- audio -----------------------------------------------------------------------------------
 static void feed(const int16_t* s, size_t n, Source src) {
@@ -201,12 +203,35 @@ static void audio_task(void*) {
   }
 }
 
-// ---- USB serial input (the v1 laptop feeder) --------------------------------------------------------
+// ---- USB serial input (the laptop feeder and Klarify-Setup.exe) --------------------------------------
+static void save_wifi(const String& ssid, const String& pass) {
+  int at = kMaxNets - 1;  // replace the same name if present, otherwise drop the oldest
+  for (int i = 0; i < kMaxNets; i++) if (prefs.getString(("s" + String(i)).c_str(), "") == ssid) at = min(at, i);
+  for (int i = at; i > 0; i--) {
+    prefs.putString(("s" + String(i)).c_str(), prefs.getString(("s" + String(i - 1)).c_str(), ""));
+    prefs.putString(("p" + String(i)).c_str(), prefs.getString(("p" + String(i - 1)).c_str(), ""));
+  }
+  prefs.putString("s0", ssid);
+  prefs.putString("p0", pass);
+}
+
 static void handle_frame(const Frame& f) {
   static int16_t samples[kHop];
   if (f.type == kFramePing) {
     Serial.print("PONG klarify-fw ");
     Serial.println(kFirmwareVersion);
+    return;
+  }
+  if (f.type == kFrameWifi) {
+    std::string ssid, pass;
+    if (!parse_wifi_frame(f.payload, f.len, ssid, pass)) {
+      Serial.println("WIFI rejected");
+      return;
+    }
+    save_wifi(ssid.c_str(), pass.c_str());
+    prefs.putBool("usbsetup", true);  // whoever holds the cable owns the board: allow time to install the app
+    Serial.println("WIFI saved");
+    reboot_at = millis() + 500;
     return;
   }
   if (f.type != kFramePcm || f.len < 2) return;
@@ -340,16 +365,8 @@ static void route_pair() {
 static void route_wifi() {
   if (!authed()) return;
   String ssid = server.arg("ssid"), pass = server.arg("pass");
-  if (!ssid.length() || ssid.length() > 32 || (pass.length() && pass.length() < 8) || pass.length() > 63)
-    return fail(400, "Check the Wi-Fi name and password");
-  int at = kMaxNets - 1;  // replace the same name if present, otherwise drop the oldest
-  for (int i = 0; i < kMaxNets; i++) if (prefs.getString(("s" + String(i)).c_str(), "") == ssid) at = min(at, i);
-  for (int i = at; i > 0; i--) {
-    prefs.putString(("s" + String(i)).c_str(), prefs.getString(("s" + String(i - 1)).c_str(), ""));
-    prefs.putString(("p" + String(i)).c_str(), prefs.getString(("p" + String(i - 1)).c_str(), ""));
-  }
-  prefs.putString("s0", ssid);
-  prefs.putString("p0", pass);
+  if (!wifi_details_ok(ssid.length(), pass.length())) return fail(400, "Check the Wi-Fi name and password");
+  save_wifi(ssid, pass);
   ok();
   reboot_at = millis() + 1500;
 }
@@ -710,6 +727,13 @@ void setup() {
   family_topic = prefs.getString("topic", "");
   family_on = prefs.getBool("family", false);
 
+  if (prefs.getBool("usbsetup", false)) {
+    prefs.remove("usbsetup");
+    pair_until = millis() + kUsbPairWindowMs;
+  }
+
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t i) { Serial.printf("WIFI failed %d\n", (int)i.wifi_sta_disconnected.reason); },
+               ARDUINO_EVENT_WIFI_STA_DISCONNECTED);  // Klarify-Setup.exe turns the number into advice
   WiFi.setHostname("klarify");
   WiFi.setSleep(false);
   udp.begin(kUdpPort);

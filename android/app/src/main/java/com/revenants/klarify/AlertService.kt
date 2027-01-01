@@ -57,6 +57,7 @@ class AlertService : Service() {
         var tamil = Repo.ui.value.tamil
         var address: String? = null
         var micFault = false
+        var triedPairing = 0L
         while (true) {
             val now = System.currentTimeMillis()
             if (Repo.ui.value.address != address) { address = Repo.ui.value.address; logic.reset() }
@@ -65,6 +66,11 @@ class AlertService : Service() {
                 val s = Repo.fetchState(a ?: throw java.io.IOException("no address"))
                 fails = 0
                 Repo.ui.update { it.copy(board = s) }
+                // The board allows pairing only just after setup, power-on or its BOOT button, so no extra tap is needed.
+                if (s.pairing && !Repo.ui.value.paired && now - triedPairing > 10_000) {
+                    triedPairing = now
+                    if (Repo.pair() == null) Repo.say(Txt.PAIRED())
+                }
                 logic.onState(s, now).forEach { raise(it.sound, it.level, s.demo) }
                 if (s.hearing == micFault) {  // connected to the board, but is it hearing?
                     micFault = !s.hearing

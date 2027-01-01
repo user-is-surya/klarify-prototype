@@ -9,7 +9,7 @@ This repository is the Review 2 hardware prototype from Team REVENANTS.exe (Desi
 
 ## v2 (in progress): real microphone, Android app, remote updates
 
-Status: v2.0.0 builds and passes its tests, and its app has been run against a simulated board. The restyled app, 2.1.0, builds, passes its tests and has been run on an Android emulator against the same simulated board. **v2 has not run on a real ESP32 or heard a real microphone yet.** The sections below this one describe v1.2 unless they say otherwise.
+Status: v2.0.0 builds and passes its tests, and its app has been run against a simulated board. The restyled app builds, passes its tests and has been run on an Android emulator against the same simulated board. **v2 has not run on a real ESP32 or heard a real microphone yet.** The sections below this one describe v1.2 unless they say otherwise.
 
 | Task | Command |
 |---|---|
@@ -24,7 +24,15 @@ Status: v2.0.0 builds and passes its tests, and its app has been run against a s
 
 Setup and wiring: [release/README.txt](release/README.txt). Design: [v2 design](docs/superpowers/specs/2027-01-01-klarify-v2-design.md).
 
-### The Android app (2.1.0)
+### Set up a board
+
+1. On a Windows laptop, download [Klarify-Setup.exe](https://github.com/user-is-surya/klarify-prototype/releases/latest/download/Klarify-Setup.exe) and double-click it.
+2. Choose 1, type your Wi-Fi password and plug in the ESP32.
+3. Scan the QR code it shows with an Android phone. The app finds the board and pairs by itself.
+
+The same program can change the Wi-Fi, check the microphone and play demo sounds. It has not been tried with a real ESP32 yet.
+
+### The Android app (2.1.1)
 
 The home screen stays quiet. When a sound is heard, the alert fills the whole screen, whichever page is open, until **Got it** is tapped or its time is over (10 minutes for urgent, 2 for the rest).
 

@@ -36,6 +36,7 @@ data class BoardState(
     val seq: Long, val ackedSeq: Long, val whistles: Int, val whistleTarget: Int, val family: Boolean, val wifi: String,
     val update: String, val muted: Set<String>,
     val history: List<Entry>,  // newest first, muted ones removed
+    val pairing: Boolean = false,  // the board accepts a new phone right now
 ) {
     data class Entry(val atUptimeMs: Long, val sound: Sound, val level: Level)
 
@@ -53,6 +54,7 @@ data class BoardState(
                 (0 until h.length()).map(h::getJSONObject).filter { !it.getBoolean("muted") }.mapNotNull { e ->
                     Sound.of(e.getString("sound"))?.let { Entry(e.getLong("t_ms"), it, Level.of(e.getString("level"))) }
                 },
+                j.optBoolean("pairing"),
             )
         }
     }

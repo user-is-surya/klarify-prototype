@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "clips.h"
+#include "core/wifi_frame.h"
 #include "core/mic_dsp.h"
 #include "core/ota_format.h"
 #include "core/pipeline.h"
@@ -45,6 +46,13 @@ static void whistle() {
 }
 
 static void ota(const char* path) {
+  {
+    std::string n, w;
+    const uint8_t good[] = "Home\0secret12", open_net[] = "Cafe\0", no_cut[] = "Home", short_pw[] = "Home\0abc";
+    CHECK(parse_wifi_frame(good, sizeof(good) - 1, n, w) && n == "Home" && w == "secret12" &&
+          parse_wifi_frame(open_net, sizeof(open_net) - 1, n, w) && n == "Cafe" && w.empty() &&
+          !parse_wifi_frame(no_cut, sizeof(no_cut) - 1, n, w) && !parse_wifi_frame(short_pw, sizeof(short_pw) - 1, n, w), "wifi_frame");
+  }
   CHECK(version_cmp("2.0.0", "1.2") > 0 && version_cmp("2.0.1", "2.0.1") == 0 && version_cmp("2.9.0", "2.10.0") < 0 &&
         version_cmp("2", "2.0.0") == 0, "version_order");
   std::ifstream f(path, std::ios::binary);

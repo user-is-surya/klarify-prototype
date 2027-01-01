@@ -62,6 +62,13 @@ def main() -> None:
     esp = pyinstaller("esptool", ROOT / "tools" / "_esptool_launcher.py", "--collect-all", "esptool")
     shutil.copy2(esp, OUT / "esptool.exe")
 
+    # The one file most people need: board software, guide page, esptool and feeder in a single program.
+    sh(PY, ROOT / "tools" / "make_guide.py", WORK / "guide.html")
+    setup = pyinstaller("Klarify-Setup", ROOT / "tools" / "setup_board.py", "--exclude-module", "sklearn", "--collect-all", "esptool",
+                        "--hidden-import", "serial.tools.list_ports_windows",
+                        "--add-data", f"{OUT / 'firmware.bin'};.", "--add-data", f"{WORK / 'guide.html'};.")
+    shutil.copy2(setup, DIST / "Klarify-Setup.exe")
+
     shutil.copy2(ROOT / "release" / "flash.bat", OUT / "flash.bat")
     shutil.copy2(ROOT / "release" / "update.bat", OUT / "update.bat")
     shutil.copy2(ROOT / "release" / "README.txt", OUT / "README.txt")

@@ -17,7 +17,7 @@ constexpr int kNumFeatures = 10 + kNumBands + 2 * kNumMod;
 constexpr int kBandEdges[kNumBands + 1] = {1, 4, 7, 11, 16, 22, 29, 37, 47, 59, 74, 93, 117, 146, 180, 216, 256};
 constexpr int kNumClasses = 9;
 constexpr int kBlockSamples = 400;  // 50 ms per serial block
-inline const char* const kFirmwareVersion = "2.0.0";  // shown on the portal; bump with every release
+inline const char* const kFirmwareVersion = "2.1.1";  // shown on the portal; bump with every release
 constexpr uint32_t kInputGapMs = 1000;  // no audio for longer than this = input stopped: drop stale state
 
 enum Level { LEVEL_NONE = 0, LEVEL_INFO = 1, LEVEL_IMPORTANT = 2, LEVEL_URGENT = 3 };

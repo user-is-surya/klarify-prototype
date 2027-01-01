@@ -78,3 +78,10 @@ def test_ota_image_and_partition_table_are_ota_ready(kit):
     assert {e[1] for e in ota_slots} == {0x10, 0x11}, ents
     assert any(e[0] == 0x01 and e[1] == 0x00 for e in ents), "otadata partition missing"
     assert all(len(ota) < e[3] for e in ota_slots), "app does not fit an OTA slot"
+
+
+def test_one_click_setup_has_everything_inside(kit):
+    exe = DIST / "Klarify-Setup.exe"
+    r = subprocess.run([str(exe), "--check"], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.split()[:2] == ["firmware", str((kit / "firmware.bin").stat().st_size)] and "esptool" in r.stdout

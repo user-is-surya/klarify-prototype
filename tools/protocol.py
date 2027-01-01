@@ -9,6 +9,7 @@ import numpy as np
 MAGIC = b"KL"
 PCM = 0x01
 PING = 0x02
+WIFI = 0x03
 
 
 def encode_frame(ftype: int, payload: bytes) -> bytes:
@@ -27,3 +28,7 @@ def encode_pcm(seq: int, samples: np.ndarray) -> bytes:
 
 def encode_ping() -> bytes:
     return encode_frame(PING, b"")
+
+
+def encode_wifi(ssid: str, password: str) -> bytes:
+    return encode_frame(WIFI, ssid.encode() + b"\0" + password.encode())
